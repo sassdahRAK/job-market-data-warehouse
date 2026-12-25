@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Job Market DW — System Flow Visual Diagram</title>
+<style>
+  :root {
+    --source:  #3B82F6;
+    --ingest:  #8B5CF6;
+    --dw:      #0EA5E9;
+    --flat:    #10B981;
+    --skills:  #F59E0B;
+    --priority:#EF4444;
+    --orch:    #6366F1;
+    --consume: #EC4899;
+    --bg:      #0F172A;
+    --card:    #1E293B;
+    --border:  #334155;
+    --text:    #F1F5F9;
+    --muted:   #94A3B8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 32px 24px;
+    min-width: 900px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.7rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    letter-spacing: .5px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: .9rem;
+    margin-bottom: 40px;
+  }
+
+  /* ── SECTION HEADERS ── */
+  .section-title {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+
+  /* ── ARROW CONNECTOR ── */
+  .arrow-down {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 44px;
+    color: var(--muted);
+    font-size: 1.5rem;
+  }
+  .arrow-label {
+    font-size: .72rem;
+    color: var(--muted);
+    margin-left: 6px;
+    letter-spacing: .5px;
+  }
+
+  /* ── LAYER WRAPPER ── */
+  .layer {
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    padding: 18px 20px;
+    margin-bottom: 0;
+    background: var(--card);
+  }
+  .layer-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .layer-badge {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .8rem;
+    flex-shrink: 0;
+  }
+  .layer-title { font-weight: 700; font-size: 1rem; }
+  .layer-tech  { font-size: .78rem; color: var(--muted); margin-left: auto; }
+
+  /* ── CARDS GRID ── */
+  .cards { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .card {
+    border-radius: 10px;
+    padding: 12px 14px;
+    flex: 1 1 160px;
+    min-width: 140px;
+    border-left: 3px solid;
+  }
+  .card-title  { font-weight: 700; font-size: .82rem; margin-bottom: 4px; }
+  .card-sub    { font-size: .72rem; color: var(--muted); line-height: 1.5; }
+  .card-badge  {
+    display: inline-block;
+    font-size: .65rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 20px;
+    margin-top: 6px;
+    letter-spacing: .4px;
+  }
+
+  /* ── STEP CHAIN (Airflow DAG) ── */
+  .step-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-box {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: .75rem;
+    font-weight: 600;
+    text-align: center;
+    min-width: 110px;
+    border: 1px solid var(--border);
+    background: #0F172A;
+    line-height: 1.4;
+  }
+  .step-box span { display: block; font-weight: 400; color: var(--muted); font-size: .68rem; }
+  .step-arrow { color: var(--muted); font-size: 1.1rem; }
+
+  /* ── MERGE TABLE ── */
+  .merge-table { width: 100%; border-collapse: collapse; font-size: .78rem; margin-top: 8px; }
+  .merge-table th {
+    background: #0F172A;
+    padding: 7px 10px;
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: .7rem;
+    letter-spacing: .5px;
+  }
+  .merge-table td { padding: 7px 10px; border-top: 1px solid var(--border); vertical-align: top; }
+  .merge-table tr:hover td { background: #0F172A55; }
+
+  /* ── ER DIAGRAM ── */
+  .er-wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+  .er-table {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    min-width: 170px;
+    flex: 1 1 170px;
+  }
+  .er-table-header {
+    padding: 7px 12px;
+    font-weight: 700;
+    font-size: .8rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .er-table-body { padding: 8px 12px; background: #0F172A; }
+  .er-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-size: .72rem; border-bottom: 1px solid #1E293B; }
+  .er-row:last-child { border-bottom: none; }
+  .er-col  { color: var(--text); }
+  .er-type { color: var(--muted); font-size: .67rem; }
+  .pk-badge { background: #F59E0B22; color: #F59E0B; font-size: .6rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+  .fk-badge { background: #3B82F622; color: #3B82F6; font-size: .6rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+
+  /* ── POWERBI VISUAL MAP ── */
+  .pbi-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pbi-mart {
+    flex: 1 1 200px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .pbi-mart-header { padding: 8px 12px; font-weight: 700; font-size: .78rem; }
+  .pbi-visual {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-top: 1px solid var(--border);
+    font-size: .72rem;
+    background: #0F172A;
+  }
+  .pbi-icon { font-size: 1rem; }
+
+  /* ── ROW COUNT BAR ── */
+  .rowbar-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .rowbar-row  { display: flex; align-items: center; gap: 10px; }
+  .rowbar-label { font-size: .75rem; width: 220px; flex-shrink: 0; }
+  .rowbar-track { flex: 1; background: #0F172A; border-radius: 20px; height: 18px; overflow: hidden; }
+  .rowbar-fill  { height: 100%; border-radius: 20px; display: flex; align-items: center; padding-left: 10px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .rowbar-count { font-size: .72rem; color: var(--muted); width: 90px; text-align: right; flex-shrink: 0; }
+
+  /* colors per layer */
+  .c-source   { color: var(--source);   }
+  .c-ingest   { color: var(--ingest);   }
+  .c-dw       { color: var(--dw);       }
+  .c-flat     { color: var(--flat);     }
+  .c-skills   { color: var(--skills);   }
+  .c-priority { color: var(--priority); }
+  .c-orch     { color: var(--orch);     }
+  .c-consume  { color: var(--consume);  }
+
+  .bg-source   { background: #3B82F622; border-color: var(--source);   }
+  .bg-ingest   { background: #8B5CF622; border-color: var(--ingest);   }
+  .bg-dw       { background: #0EA5E922; border-color: var(--dw);       }
+  .bg-flat     { background: #10B98122; border-color: var(--flat);     }
+  .bg-skills   { background: #F59E0B22; border-color: var(--skills);   }
+  .bg-priority { background: #EF444422; border-color: var(--priority); }
+  .bg-orch     { background: #6366F122; border-color: var(--orch);     }
+  .bg-consume  { background: #EC489922; border-color: var(--consume);  }
+
+  .dot-source   { background: var(--source);   }
+  .dot-ingest   { background: var(--ingest);   }
+  .dot-dw       { background: var(--dw);       }
+  .dot-flat     { background: var(--flat);     }
+  .dot-skills   { background: var(--skills);   }
+  .dot-priority { background: var(--priority); }
+  .dot-orch     { background: var(--orch);     }
+  .dot-consume  { background: var(--consume);  }
+
+  /* legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 32px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: .75rem; }
+  .legend-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+  .tag {
+    display: inline-block; font-size: .65rem; font-weight: 700;
+    padding: 2px 8px; border-radius: 20px; margin: 2px 2px 0 0; letter-spacing: .3px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🏭 Job Market Data Warehouse</h1>
+<p class="subtitle">System Flow — Visual Diagram · Layer by Layer · CADT Data Engineering</p>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot dot-source"></div>Source</div>
+  <div class="legend-item"><div class="legend-dot dot-ingest"></div>Ingestion</div>
+  <div class="legend-item"><div class="legend-dot dot-dw"></div>Warehouse</div>
+  <div class="legend-item"><div class="legend-dot dot-flat"></div>flat_mart</div>
+  <div class="legend-item"><div class="legend-dot dot-skills"></div>skills_mart</div>
+  <div class="legend-item"><div class="legend-dot dot-priority"></div>priority_mart</div>
+  <div class="legend-item"><div class="legend-dot dot-orch"></div>Orchestration</div>
+  <div class="legend-item"><div class="legend-dot dot-consume"></div>Consumption</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     LAYER 1 — SOURCE
+════════════════════════════════════════════ -->
+<p class="section-title">Layer 1 — Source</p>
+<div class="layer" style="border-color: var(--source);">
+  <div class="layer-header">
+    <div class="layer-badge dot-source" style="color:#fff;">1</div>
+    <span class="layer-title">Source Layer</span>
+    <span class="layer-tech">☁️ Google Cloud Storage · https://storage.googleapis.com/sql_de/</span>
+  </div>
+  <div class="cards">
+    <div class="card bg-source" style="border-left-color: var(--source);">
+      <div class="card-title c-source">job_postings_fact.csv</div>
+      <div class="card-sub">256 MB · ~787,000 rows<br>job_id, salary, location, date, remote, health, degree</div>
+      <span class="card-badge" style="background:#3B82F633;color:var(--source);">FACT TABLE SOURCE</span>
+    </div>
+    <div class="card bg-source" style="border-left-color: var(--source);">
+      <div class="card-title c-source">company_dim.csv</div>
+      <div class="card-sub">42 MB · ~140,000 rows<br>company_id, name, link, link_google, thumbnail</div>
+      <span class="card-badge" style="background:#3B82F633;color:var(--source);">DIMENSION SOURCE</span>
+    </div>
+    <div class="card bg-source" style="border-left-color: var(--source);">
+      <div class="card-title c-source">skills_job_dim.csv</div>
+      <div class="card-sub">71 MB · ~3,700,000 rows<br>skill_id ↔ job_id bridge mapping</div>
+      <span class="card-badge" style="background:#3B82F633;color:var(--source);">BRIDGE SOURCE</span>
+    </div>
+    <div class="card bg-source" style="border-left-color: var(--source);">
+      <div class="card-title c-source">skills_dim.csv</div>
+      <div class="card-sub">0.01 MB · 256 rows<br>skill_id, skill name, type category</div>
+      <span class="card-badge" style="background:#3B82F633;color:var(--source);">DIMENSION SOURCE</span>
+    </div>
+  </div>
+</div>
+
+<div class="arrow-down">↓ <span class="arrow-label">read_csv() over HTTPS · auto-swap to data/raw/ on cache hit</span></div>
+
+
+<!-- ═══════════════════════════════════════════
+     LAYER 2 — INGESTION
+════════════════════════════════════════════ -->
+<p class="section-title">Layer 2 — Ingestion</p>
+<div class="layer" style="border-color: var(--ingest);">
+  <div class="layer-header">
+    <div class="layer-badge dot-ingest" style="color:#fff;">2</div>
+    <span class="layer-title">Ingestion Layer</span>
+    <span class="layer-tech">🐍 Python · run_pipeline.py · python-dotenv</span>
+  </div>
+  <div class="cards">
+    <div class="card bg-ingest" style="border-left-color: var(--ingest); flex: 0 1 190px;">
+      <div class="card-title c-ingest">① Read .env</div>
+      <div class="card-sub">load_dotenv()<br>DUCKDB_PATH<br>MOTHERDUCK_TOKEN</div>
+    </div>
+    <div style="display:flex;align-items:center;color:var(--muted);font-size:1.2rem;">→</div>
+    <div class="card bg-ingest" style="border-left-color: var(--ingest); flex: 0 1 210px;">
+      <div class="card-title c-ingest">② Route Connection</div>
+      <div class="card-sub"><b style="color:var(--ingest)">md:</b> → MotherDuck cloud<br><b style="color:var(--muted)">path</b> → local .duckdb file</div>
+    </div>
+    <div style="display:flex;align-items:center;color:var(--muted);font-size:1.2rem;">→</div>
+    <div class="card bg-ingest" style="border-left-color: var(--ingest); flex: 0 1 210px;">
+      <div class="card-title c-ingest">③ Detect Local Cache</div>
+      <div class="card-sub">data/raw/ exists?<br>Yes → rewrite GCS URLs<br>No → keep GCS URLs</div>
+    </div>
+    <div style="display:flex;align-items:center;color:var(--muted);font-size:1.2rem;">→</div>
+    <div class="card bg-ingest" style="border-left-color: var(--ingest); flex: 0 1 210px;">
+      <div class="card-title c-ingest">④ run_step()</div>
+      <div class="card-sub">Execute SQL file against<br>active DuckDB connection<br>Called by CLI + Airflow</div>
+    </div>
+  </div>
+</div>
+
+<div class="arrow-down">↓ <span class="arrow-label">01_create_tables_dw.sql then 02_load_schema_dw.sql</span></div>
+
+
+<!-- ═══════════════════════════════════════════
+     LAYER 3 — WAREHOUSE
+════════════════════════════════════════════ -->
+<p class="section-title">Layer 3 — Warehouse (Star Schema · main schema)</p>
+<div class="layer" style="border-color: var(--dw);">
+  <div class="layer-header">
+    <div class="layer-badge dot-dw" style="color:#fff;">3</div>
+    <span class="layer-title">Warehouse Layer — Star Schema</span>
+    <span class="layer-tech">🏛️ DuckDB · main schema · Steps 01–02</span>
+  </div>
+
+  <!-- Step badges -->
+  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+    <span class="tag bg-dw c-dw">Step 01 — DROP + CREATE</span>
+    <span class="tag bg-dw c-dw">Step 02 — read_csv → INSERT</span>
+    <span class="tag bg-dw c-dw">FK-safe load order</span>
+    <span class="tag bg-dw c-dw">Row-count audit</span>
+  </div>
+
+  <!-- ER Diagram -->
+  <div class="er-wrap">
+
+    <div class="er-table">
+      <div class="er-table-header" style="background:#0EA5E922;">
+        <span style="font-size:1rem;">🏢</span>
+        <span class="c-dw">company_dim</span>
+        <span style="margin-left:auto;font-size:.65rem;color:var(--muted);">~140K rows</span>
+      </div>
+      <div class="er-table-body">
+        <div class="er-row"><span class="er-col">company_id</span><span><span class="pk-badge">PK</span> <span class="er-type">INTEGER</span></span></div>
+        <div class="er-row"><span class="er-col">name</span><span class="er-type">VARCHAR</span></div>
+        <div class="er-row"><span class="er-col">link</span><span class="er-type">VARCHAR</span></div>
+        <div class="er-row"><span class="er-col">link_google</span><span class="er-type">VARCHAR</span></div>
+        <div class="er-row"><span class="er-col">thumbnail</span><span class="er-type">VARCHAR</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;color:var(--muted);font-size:1.3rem;padding:0 4px;">↔</div>
+
+    <div class="er-table" style="flex:2 1 300px;">
+      <div class="er-table-header" style="background:#0EA5E933;">
+        <span style="font-size:1rem;">📋</span>
+        <span class="c-dw">job_postings_fact</span>
+        <span style="margin-left:auto;font-size:.65rem;color:var(--muted);">~787K rows · CENTRAL FACT</span>
+      </div>
+      <div class="er-table-body">
+        <div class="er-row"><span class="er-col">job_id</span><span><span class="pk-badge">PK</span> <span class="er-type">INTEGER</span></span></div>
+        <div class="er-row"><span class="er-col">company_id</span><span><span class="fk-badge">FK</span> <span class="er-type">INTEGER</span></span></div>
+        <div class="er-row"><span class="er-col">job_title_short</span><span class="er-type">VARCHAR</span></div>
+        <div class="er-row"><span class="er-col">job_location</span><span class="er-type">VARCHAR</span></div>
+        <div class="er-row"><span class="er-col">job_posted_date</span><span class="er-type">TIMESTAMP</span></div>
+        <div class="er-row"><span class="er-col">job_work_from_home</span><span class="er-type">BOOLEAN</span></div>
+        <div class="er-row"><span class="er-col">job_health_insurance</span><span class="er-type">BOOLEAN</span></div>
+        <div class="er-row"><span class="er-col">job_no_degree_mention</span><span class="er-type">BOOLEAN</span></div>
+        <div class="er-row"><span class="er-col">salary_year_avg</span><span class="er-type">DOUBLE</span></div>
+        <div class="er-row"><span class="er-col">salary_hour_avg</span><span class="er-type">DOUBLE</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;color:var(--muted);font-size:1.3rem;padding:0 4px;">↔</div>
+
+    <div class="er-table">
+      <div class="er-table-header" style="background:#0EA5E922;">
+        <span style="font-size:1rem;">🔗</span>
+        <span class="c-dw">skills_job_dim</span>
+        <span style="margin-left:auto;font-size:.65rem;color:var(--muted);">~3.7M rows</span>
+      </div>
+      <div class="er-table-body">
+        <div class="er-row"><span class="er-col">skill_id</span><span><span class="pk-badge">PK</span><span class="fk-badge">FK</span> <span class="er-type">INT</span></span></div>
+        <div class="er-row"><span class="er-col">job_id</span><span><span class="pk-badge">PK</span><span class="fk-badge">FK</span> <span class="er-type">INT</span></span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;color:var(--muted);font-size:1.3rem;padding:0 4px;">↔</div>
+
+    <div class="er-table">
+      <div class="er-table-header" style="background:#0EA5E922;">
+        <span style="font-size:1rem;">🛠️</span>
+        <span class="c-dw">skills_dim</span>
+        <span style="margin-left:auto;font-size:.65rem;color:var(--muted);">256 rows</span>
+      </div>
+      <div class="er-table-body">
+        <div class="er-row"><span class="er-col">skill_id</span><span><span class="pk-badge">PK</span> <span class="er-type">INTEGER</span></span></div>
+        <div class="er-row"><span class="er-col">skills</span><span class="er-type">VARCHAR</span></div>
+        <div class="er-row"><span class="er-col">type</span><span class="er-type">VARCHAR</span></div>
+      </div>
+    </div>
+
+  </div><!-- er-wrap -->
+
+  <!-- load order -->
+  <div style="margin-top:16px;padding:12px 14px;background:#0F172A;border-radius:8px;font-size:.75rem;">
+    <span style="color:var(--muted);font-weight:700;letter-spacing:1px;text-transform:uppercase;font-size:.67rem;">FK-Safe Load Order (Step 02)</span>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap;">
+      <span class="tag bg-dw c-dw">① company_dim · 140K</span>
+      <span style="color:var(--muted)">→</span>
+      <span class="tag bg-dw c-dw">② skills_dim · 256</span>
+      <span style="color:var(--muted)">→</span>
+      <span class="tag bg-dw c-dw">③ job_postings_fact · 787K</span>
+      <span style="color:var(--muted)">→</span>
+      <span class="tag bg-dw c-dw">④ skills_job_dim · 3.7M</span>
+      <span style="color:var(--muted)">→</span>
+      <span class="tag" style="background:#22c55e22;color:#22c55e;">✓ Audit UNION ALL</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="arrow-down">↓ <span class="arrow-label">Steps 03–06 build three mart schemas from the warehouse</span></div>
+
+
+<!-- ═══════════════════════════════════════════
+     LAYER 4 — MART
+════════════════════════════════════════════ -->
+<p class="section-title">Layer 4 — Mart Layer (3 Schemas)</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;">
+
+  <!-- MART A: flat_mart -->
+  <div class="layer" style="border-color: var(--flat); flex: 1 1 280px;">
+    <div class="layer-header">
+      <div class="layer-badge dot-flat" style="color:#fff;">A</div>
+      <span class="layer-title c-flat">flat_mart</span>
+      <span class="layer-tech">Step 03</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <span class="tag bg-flat c-flat">ARRAY_AGG</span>
+      <span class="tag bg-flat c-flat">STRUCT_PACK</span>
+      <span class="tag bg-flat c-flat">GROUP BY ALL</span>
+    </div>
+    <!-- transformation visual -->
+    <div style="background:#0F172A;border-radius:8px;padding:10px 12px;font-size:.73rem;margin-bottom:10px;">
+      <div style="color:var(--muted);font-size:.67rem;font-weight:700;letter-spacing:1px;margin-bottom:6px;">BEFORE — DUPLICATE ROWS</div>
+      <div style="color:#EF4444;margin-bottom:2px;">job_id=1 · Python · $120K ❌</div>
+      <div style="color:#EF4444;margin-bottom:2px;">job_id=1 · SQL    · $120K ❌</div>
+      <div style="color:#EF4444;margin-bottom:8px;">job_id=1 · AWS    · $120K ❌</div>
+      <div style="color:var(--muted);font-size:.67rem;font-weight:700;letter-spacing:1px;margin-bottom:6px;">AFTER — 1 ROW PER JOB ✅</div>
+      <div style="color:#10B981;">job_id=1 · $120K · [{Python},{SQL},{AWS}] ✅</div>
+    </div>
+    <div class="card bg-flat" style="border-left-color:var(--flat);">
+      <div class="card-title c-flat">flat_mart.job_postings</div>
+      <div class="card-sub">787K rows · 1 per job<br>skills_and_types STRUCT[]<br>Zero joins for Power BI<br>Accurate AVG(salary)</div>
+    </div>
+  </div>
+
+  <!-- MART B: skills_mart -->
+  <div class="layer" style="border-color: var(--skills); flex: 1 1 280px;">
+    <div class="layer-header">
+      <div class="layer-badge dot-skills" style="color:#fff;">B</div>
+      <span class="layer-title c-skills">skills_mart</span>
+      <span class="layer-tech">Step 04</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <span class="tag bg-skills c-skills">DATE_TRUNC</span>
+      <span class="tag bg-skills c-skills">CTE</span>
+      <span class="tag bg-skills c-skills">SUM flags</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="card bg-skills" style="border-left-color:var(--skills);">
+        <div class="card-title c-skills">dim_skill</div>
+        <div class="card-sub">256 rows · copy of skills_dim</div>
+      </div>
+      <div class="card bg-skills" style="border-left-color:var(--skills);">
+        <div class="card-title c-skills">dim_date_month</div>
+        <div class="card-sub">DATE_TRUNC('month')<br>year · month · quarter<br>year_quarter</div>
+      </div>
+      <div class="card bg-skills" style="border-left-color:var(--skills);">
+        <div class="card-title c-skills">fact_skill_demand_monthly</div>
+        <div class="card-sub">Grain: skill × month × role<br>postings_count<br>remote_postings_count<br>health_insurance_count<br>no_degree_count<br><em style="color:var(--muted)">All additive — safe to SUM</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MART C: priority_mart -->
+  <div class="layer" style="border-color: var(--priority); flex: 1 1 280px;">
+    <div class="layer-header">
+      <div class="layer-badge dot-priority" style="color:#fff;">C</div>
+      <span class="layer-title c-priority">priority_mart</span>
+      <span class="layer-tech">Steps 05–06</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <span class="tag bg-priority c-priority">MERGE INTO</span>
+      <span class="tag bg-priority c-priority">ON CONFLICT</span>
+      <span class="tag bg-priority c-priority">Incremental</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="card bg-priority" style="border-left-color:var(--priority);">
+        <div class="card-title c-priority">priority_roles (seed)</div>
+        <div class="card-sub">(1) Data Engineer · prio 2<br>(2) Senior DE · prio 1<br>(3) Software Eng · prio 3</div>
+      </div>
+      <div class="card bg-priority" style="border-left-color:var(--priority);">
+        <div class="card-title c-priority">priority_jobs_snapshot</div>
+        <div class="card-sub">job_id · company_name<br>priority_lvl · updated_at</div>
+      </div>
+    </div>
+    <!-- MERGE table -->
+    <div style="margin-top:10px;">
+      <div style="font-size:.67rem;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">MERGE INTO Branches (Step 06)</div>
+      <table class="merge-table">
+        <thead><tr><th>Branch</th><th>Condition</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr>
+            <td style="color:#F59E0B;">MATCHED</td>
+            <td style="color:var(--muted);">priority changed</td>
+            <td style="color:#10B981;">UPDATE</td>
+          </tr>
+          <tr>
+            <td style="color:#3B82F6;">NOT MATCHED</td>
+            <td style="color:var(--muted);">new role added</td>
+            <td style="color:#10B981;">INSERT</td>
+          </tr>
+          <tr>
+            <td style="color:#EF4444;">NOT MATCHED BY SOURCE</td>
+            <td style="color:var(--muted);">role removed</td>
+            <td style="color:#EF4444;">DELETE</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- end mart row -->
+
+<div class="arrow-down">↓ <span class="arrow-label">Written to MotherDuck cloud · md:job_market_dw</span></div>
+
+
+<!-- ═══════════════════════════════════════════
+     LAYER 5 — ORCHESTRATION
+════════════════════════════════════════════ -->
+<p class="section-title">Layer 5 — Orchestration</p>
+<div class="layer" style="border-color: var(--orch);">
+  <div class="layer-header">
+    <div class="layer-badge dot-orch" style="color:#fff;">5</div>
+    <span class="layer-title">Orchestration Layer</span>
+    <span class="layer-tech">⚙️ Docker · Apache Airflow · @daily</span>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+
+    <!-- Docker -->
+    <div style="flex:1 1 240px;background:#0F172A;border-radius:10px;padding:14px;border:1px solid var(--border);">
+      <div style="font-weight:700;font-size:.85rem;margin-bottom:10px;">🐳 Docker Container</div>
+      <div class="card bg-orch" style="border-left-color:var(--orch);margin-bottom:8px;">
+        <div class="card-title c-orch">Base Image</div>
+        <div class="card-sub">python:3.12-slim<br>pip install duckdb python-dotenv</div>
+      </div>
+      <div class="card bg-orch" style="border-left-color:var(--orch);margin-bottom:8px;">
+        <div class="card-title c-orch">Volume Mount</div>
+        <div class="card-sub">./data → /app/data<br>CSVs + .duckdb persist on host</div>
+      </div>
+      <div class="card bg-orch" style="border-left-color:var(--orch);">
+        <div class="card-title c-orch">Credentials</div>
+        <div class="card-sub">env_file: .env at runtime<br>Never baked into image</div>
+      </div>
+    </div>
+
+    <!-- Airflow DAG chain -->
+    <div style="flex:2 1 400px;background:#0F172A;border-radius:10px;padding:14px;border:1px solid var(--border);">
+      <div style="font-weight:700;font-size:.85rem;margin-bottom:4px;">🌀 Airflow DAG — job_market_dw_marts</div>
+      <div style="font-size:.7rem;color:var(--muted);margin-bottom:12px;">@daily · retries=1 · retry_delay=2min · catchup=False</div>
+      <div class="step-chain">
+        <div class="step-box" style="border-color:var(--dw);">
+          <span class="c-dw">T1</span>
+          01_create_tables_dw
+          <span>DROP + CREATE</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-box" style="border-color:var(--dw);">
+          <span class="c-dw">T2</span>
+          02_load_schema_dw
+          <span>read_csv + audit</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-box" style="border-color:var(--flat);">
+          <span class="c-flat">T3</span>
+          03_create_flat_mart
+          <span>ARRAY_AGG</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-box" style="border-color:var(--skills);">
+          <span class="c-skills">T4</span>
+          04_create_skills_mart
+          <span>Monthly agg</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-box" style="border-color:var(--priority);">
+          <span class="c-priority">T5</span>
+          05_create_priority_mart
+          <span>Seed snapshot</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-box" style="border-color:var(--priority);">
+          <span class="c-priority">T6</span>
+          06_update_priority_mart
+          <span>MERGE INTO</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-box" style="border-color:var(--consume);">
+          <span class="c-consume">T7</span>
+          07_export_powerbi
+          <span>Parquet export</span>
+        </div>
+      </div>
+      <!-- failure note -->
+      <div style="margin-top:12px;padding:8px 12px;background:#EF444415;border-radius:6px;border-left:3px solid var(--priority);font-size:.72rem;">
+        <strong style="color:var(--priority);">On failure:</strong>
+        <span style="color:var(--muted);"> Task retries once after 2 min. Second failure skips all downstream tasks and flags in UI.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="arrow-down">↓ <span class="arrow-label">MotherDuck cloud serves marts to Power BI</span></div>
+
+
+<!-- ═══════════════════════════════════════════
+     LAYER 6 — CONSUMPTION
+════════════════════════════════════════════ -->
+<p class="section-title">Layer 6 — Consumption</p>
+<div class="layer" style="border-color: var(--consume);">
+  <div class="layer-header">
+    <div class="layer-badge dot-consume" style="color:#fff;">6</div>
+    <span class="layer-title">Consumption Layer</span>
+    <span class="layer-tech">📊 Power BI · MotherDuck · md:job_market_dw</span>
+  </div>
+
+  <div class="pbi-grid">
+
+    <div class="pbi-mart">
+      <div class="pbi-mart-header" style="background:#10B98122;color:var(--flat);">📦 flat_mart.job_postings</div>
+      <div class="pbi-visual"><span class="pbi-icon">🔢</span> KPI — Total Job Mentions</div>
+      <div class="pbi-visual"><span class="pbi-icon">🌐</span> KPI — Remote Mentions</div>
+      <div class="pbi-visual"><span class="pbi-icon">🏥</span> KPI — Health Insurance</div>
+      <div class="pbi-visual"><span class="pbi-icon">💰</span> KPI — Avg Salary ($)</div>
+    </div>
+
+    <div class="pbi-mart">
+      <div class="pbi-mart-header" style="background:#F59E0B22;color:var(--skills);">📦 skills_mart · fact + dim_skill</div>
+      <div class="pbi-visual"><span class="pbi-icon">📊</span> Bar — Top 10 Skills</div>
+      <div class="pbi-visual"><span class="pbi-icon">📈</span> Line — Monthly Demand Trend</div>
+      <div class="pbi-visual"><span class="pbi-icon">🍩</span> Donut — Skill Type Breakdown</div>
+    </div>
+
+    <div class="pbi-mart">
+      <div class="pbi-mart-header" style="background:#F59E0B22;color:var(--skills);">📦 skills_mart · dim_date_month</div>
+      <div class="pbi-visual"><span class="pbi-icon">🗓️</span> Slicer — Quarter Filter</div>
+      <div class="pbi-visual"><span class="pbi-icon">🗓️</span> year_quarter values</div>
+    </div>
+
+    <div class="pbi-mart">
+      <div class="pbi-mart-header" style="background:#EF444422;color:var(--priority);">📦 priority_mart.priority_jobs_snapshot</div>
+      <div class="pbi-visual"><span class="pbi-icon">🏆</span> Column — Priority Jobs by Company</div>
+      <div class="pbi-visual"><span class="pbi-icon">💵</span> Bar — Priority Salary</div>
+    </div>
+
+    <div class="pbi-mart" style="border-color:var(--consume);">
+      <div class="pbi-mart-header" style="background:#EC489922;color:var(--consume);">🎛️ Slicers (cross-filter all visuals)</div>
+      <div class="pbi-visual"><span class="pbi-icon">🔽</span> Role — job_title_short</div>
+      <div class="pbi-visual"><span class="pbi-icon">🔽</span> Quarter — year_quarter</div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- ROW COUNT SUMMARY -->
+<p class="section-title">Row Count — Before &amp; After Each Step</p>
+<div class="rowbar-wrap">
+  <div class="rowbar-row">
+    <span class="rowbar-label c-source">① company_dim (loaded)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-source" style="width:18%;">140K</div></div>
+    <span class="rowbar-count">~140,000</span>
+  </div>
+  <div class="rowbar-row">
+    <span class="rowbar-label c-dw">② skills_dim (loaded)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-dw" style="width:1%;">&nbsp;</div></div>
+    <span class="rowbar-count">256</span>
+  </div>
+  <div class="rowbar-row">
+    <span class="rowbar-label c-dw">③ job_postings_fact (loaded)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-dw" style="width:60%;">787K</div></div>
+    <span class="rowbar-count">~787,000</span>
+  </div>
+  <div class="rowbar-row">
+    <span class="rowbar-label c-source">④ skills_job_dim (loaded)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-source" style="width:100%;">3.7M — largest table</div></div>
+    <span class="rowbar-count">~3,700,000</span>
+  </div>
+  <div class="rowbar-row">
+    <span class="rowbar-label c-flat">⑤ flat_mart.job_postings (Step 03)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-flat" style="width:60%;">787K — 1 per job ✅</div></div>
+    <span class="rowbar-count">~787,000</span>
+  </div>
+  <div class="rowbar-row">
+    <span class="rowbar-label c-skills">⑥ fact_skill_demand_monthly (Step 04)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-skills" style="width:12%;">aggregated</div></div>
+    <span class="rowbar-count">monthly agg</span>
+  </div>
+  <div class="rowbar-row">
+    <span class="rowbar-label c-priority">⑦ priority_jobs_snapshot (Steps 05–06)</span>
+    <div class="rowbar-track"><div class="rowbar-fill dot-priority" style="width:25%;">priority subset</div></div>
+    <span class="rowbar-count">priority subset</span>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<!-- KEY DESIGN DECISIONS -->
+<p class="section-title">Key Design Decisions</p>
+<div class="cards">
+  <div class="card bg-dw" style="border-left-color:var(--dw);">
+    <div class="card-title c-dw">Star Schema</div>
+    <div class="card-sub">Industry-standard dimensional model. Fast joins, referential integrity, BI-tool native.</div>
+  </div>
+  <div class="card bg-flat" style="border-left-color:var(--flat);">
+    <div class="card-title c-flat">ARRAY_AGG + STRUCT_PACK</div>
+    <div class="card-sub">Collapses skill rows to 1-per-job. Prevents salary inflation in every aggregate.</div>
+  </div>
+  <div class="card bg-skills" style="border-left-color:var(--skills);">
+    <div class="card-title c-skills">Additive Integer Counts</div>
+    <div class="card-sub">Boolean → 0/1 conversion makes all measures safely SUMmable across any dimension.</div>
+  </div>
+  <div class="card bg-priority" style="border-left-color:var(--priority);">
+    <div class="card-title c-priority">MERGE INTO</div>
+    <div class="card-sub">Atomic UPDATE + INSERT + DELETE in one SQL statement. No downtime, no full reload.</div>
+  </div>
+  <div class="card bg-orch" style="border-left-color:var(--orch);">
+    <div class="card-title c-orch">Docker + Airflow</div>
+    <div class="card-sub">Docker → identical env on every machine. Airflow → daily schedule, retries, web UI.</div>
+  </div>
+  <div class="card bg-consume" style="border-left-color:var(--consume);">
+    <div class="card-title c-consume">MotherDuck Cloud</div>
+    <div class="card-sub">Shared DuckDB cloud DB. All teammates + Power BI connect to the same live data.</div>
+  </div>
+</div>
+
+<div style="text-align:center;color:var(--muted);font-size:.7rem;margin-top:36px;padding-top:16px;border-top:1px solid var(--border);">
+  Job Market Data Warehouse · CADT Data Engineering · DuckDB · MotherDuck · Airflow · Docker · Power BI
+</div>
+
+</body>
+</html>
